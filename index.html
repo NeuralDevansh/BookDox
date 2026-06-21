@@ -1,0 +1,215 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BookDox 3.0</title>
+<style>
+body{margin:0;font-family:Arial;background:#f4f6fb}
+.header{
+height:240px;
+background:linear-gradient(135deg,#667eea,#764ba2);
+display:flex;align-items:center;justify-content:center;
+color:white;text-align:center;
+}
+.top{padding:12px;background:white}
+.top input{width:100%;padding:12px;border-radius:25px;border:1px solid #ccc}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:15px;padding:15px}
+.book{background:white;border-radius:18px;overflow:hidden;box-shadow:0 4px 15px rgba(0,0,0,.1);position:relative}
+.book img{width:100%;height:220px;object-fit:cover}
+.bookContent{padding:12px}
+.price{color:green;font-weight:bold;font-size:18px}
+.heart{position:absolute;top:10px;right:10px;background:white;padding:8px;border-radius:50%;cursor:pointer}
+.bottom{position:fixed;bottom:0;width:100%;background:white;display:flex;justify-content:space-around;padding:10px;box-shadow:0 -2px 10px rgba(0,0,0,.1)}
+button{border:none;background:#667eea;color:white;padding:10px 14px;border-radius:10px;cursor:pointer}
+.page{display:none;padding-bottom:80px}
+.active{display:block}
+.listCard{
+display:flex;
+gap:15px;
+background:white;
+margin:12px;
+padding:12px;
+border-radius:15px;
+box-shadow:0 2px 10px rgba(0,0,0,.1);
+}
+.listCard img{
+width:110px;
+height:150px;
+object-fit:cover;
+border-radius:10px;
+}
+.info{flex:1}
+.formCard{max-width:550px;margin:20px auto;background:white;padding:20px;border-radius:20px}
+.formCard input,.formCard textarea,.formCard select{width:100%;padding:10px;margin:8px 0}
+</style>
+</head>
+<body>
+
+<div id="home" class="page active">
+<div class="header">
+<div>
+<h1>📚 BookDox 3.0</h1>
+<p>Buy • Sell • Discover Books</p>
+</div>
+</div>
+
+<div class="top">
+<input id="search" placeholder="Search books..." oninput="searchBooks()">
+</div>
+
+<div id="books" class="grid"></div>
+</div>
+
+<div id="upload" class="page">
+<div class="formCard">
+<h2>Sell Your Book</h2>
+<input id="title" placeholder="Book Title">
+<input id="author" placeholder="Author">
+<input id="price" placeholder="Price">
+<input id="address" placeholder="Address">
+<select id="category">
+<option>School</option>
+<option>College</option>
+<option>Science</option>
+<option>Fiction</option>
+</select>
+<textarea id="description" placeholder="Description"></textarea>
+<input type="file" id="img">
+<button onclick="uploadBook()">Publish</button>
+</div>
+</div>
+
+<div id="cart" class="page">
+<h2 style="padding:10px">🛒 My Cart</h2>
+<div id="cartItems"></div>
+<h3 id="cartTotal" style="padding:10px"></h3>
+</div>
+
+<div id="wishlist" class="page">
+<h2 style="padding:10px">❤️ Wishlist</h2>
+<div id="wishlistItems"></div>
+</div>
+
+<div class="bottom">
+<button onclick="show('home')">Home</button>
+<button onclick="show('upload')">Sell</button>
+<button onclick="showCart()">Cart</button>
+<button onclick="showWishlist()">Wishlist</button>
+</div>
+
+<script>
+let books=JSON.parse(localStorage.getItem("books"))||[];
+let cart=JSON.parse(localStorage.getItem("cart"))||[];
+let wishlist=JSON.parse(localStorage.getItem("wishlist"))||[];
+
+function save(){
+localStorage.setItem("books",JSON.stringify(books));
+localStorage.setItem("cart",JSON.stringify(cart));
+localStorage.setItem("wishlist",JSON.stringify(wishlist));
+}
+
+function show(id){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+}
+
+function uploadBook(){
+let file=document.getElementById("img").files[0];
+if(!file)return alert("Select image");
+let r=new FileReader();
+r.onload=e=>{
+books.push({
+title:title.value,
+author:author.value,
+price:price.value,
+address:address.value,
+category:category.value,
+description:description.value,
+img:e.target.result
+});
+save();
+renderBooks(books);
+show("home");
+};
+r.readAsDataURL(file);
+}
+
+function renderBooks(data){
+books.innerHTML="";
+data.forEach((b,i)=>{
+books.innerHTML+=`
+<div class="book">
+<div class="heart" onclick="addWishlist(${i})">❤️</div>
+<img src="${b.img}">
+<div class="bookContent">
+<h3>${b.title}</h3>
+<p>by ${b.author}</p>
+<div class="price">₹${b.price}</div>
+<p>${b.category}</p>
+<button onclick="addCart(${i})">Add to Cart</button>
+</div>
+</div>`;
+});
+}
+
+function addCart(i){cart.push(booksData()[i]);save();alert("Added to cart");}
+function addWishlist(i){wishlist.push(booksData()[i]);save();alert("Added to wishlist");}
+function booksData(){return books;}
+
+function showCart(){
+show("cart");
+let total=0;
+cartItems.innerHTML=cart.map((b,i)=>{
+total+=Number(b.price)||0;
+return `<div class="listCard">
+<img src="${b.img}">
+<div class="info">
+<h3>${b.title}</h3>
+<p>by ${b.author}</p>
+<p>${b.description}</p>
+<b>₹${b.price}</b><br><br>
+<button onclick="removeCart(${i})">Remove</button>
+</div>
+</div>`;
+}).join("");
+cartTotal.innerText="Total: ₹"+total;
+}
+
+function removeCart(i){
+cart.splice(i,1);
+save();
+showCart();
+}
+
+function showWishlist(){
+show("wishlist");
+wishlistItems.innerHTML=wishlist.map((b,i)=>`
+<div class="listCard">
+<img src="${b.img}">
+<div class="info">
+<h3>${b.title}</h3>
+<p>by ${b.author}</p>
+<p>${b.description}</p>
+<b>₹${b.price}</b><br><br>
+<button onclick="removeWish(${i})">Remove</button>
+</div>
+</div>`).join("");
+}
+
+function removeWish(i){
+wishlist.splice(i,1);
+save();
+showWishlist();
+}
+
+function searchBooks(){
+let q=document.getElementById("search").value.toLowerCase();
+renderBooks(books.filter(b=>b.title.toLowerCase().includes(q)||b.author.toLowerCase().includes(q)));
+}
+
+renderBooks(books);
+</script>
+</body>
+</html>
